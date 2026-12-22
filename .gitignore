@@ -1,0 +1,18 @@
+# Real passwords and private settings: only the *.example.py versions are shared
+wifi_config.py
+laptop_config.py
+.env
+
+# Python and uv
+.venv/
+__pycache__/
+*.pyc
+
+# Sensor data recorded while running
+src/data/
+
+# The video goes in the submission zip. GitHub refuses files over 100 MB
+video/*.mp4
+
+# The submission zip itself
+*.zip

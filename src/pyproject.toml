@@ -1,0 +1,8 @@
+[project]
+name = "racksitter"
+version = "0.1.0"
+description = "Watches a small office server and controls the room's air conditioner"
+requires-python = ">=3.12"
+dependencies = [
+    "paho-mqtt>=2.2.0",
+]
