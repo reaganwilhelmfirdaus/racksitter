@@ -1,5 +1,3 @@
-"""RackSitter on the laptop: the menu. Run it with: uv run main.py"""
-
 import daily_statistics
 import laptop_settings
 import monitor

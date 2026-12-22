@@ -1,7 +1,4 @@
-"""Test each part alone. Run this once after wiring, before main.py.
-
-If something is wrong here, the problem is the wiring and not the program.
-"""
+# Run this once after wiring, before main.py, to test each part alone.
 
 import time
 

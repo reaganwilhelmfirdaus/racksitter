@@ -1,5 +1,3 @@
-"""Send a notification to the phone with the free service ntfy (https://ntfy.sh)."""
-
 import urllib.request
 
 import laptop_settings

@@ -1,5 +1,3 @@
-"""The buzzer. Every event has its own sound, so people know what happened without looking."""
-
 import time
 
 from machine import PWM, Pin

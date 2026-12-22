@@ -1,8 +1,3 @@
-"""The laptop's connection to the MQTT broker.
-
-The paho library works in the background and connects again by itself after a network problem.
-"""
-
 import json
 import time
 
@@ -119,11 +114,11 @@ def stop(client):
 
 
 def publish_server(client, temperature, too_hot):
-    """Send the laptop's temperature to the board and the dashboard. Return True if sent."""
+    """Send the laptop's temperature to the board and the dashboard."""
     if client is None or not client.is_connected():
-        return False
+        return
     content = json.dumps({"temperature": temperature, "too_hot": too_hot})
-    return client.publish(laptop_settings.SERVER_TOPIC, content).rc == mqtt.MQTT_ERR_SUCCESS
+    client.publish(laptop_settings.SERVER_TOPIC, content)
 
 
 def seconds_since_report():

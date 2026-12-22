@@ -1,8 +1,3 @@
-"""Every limit, time and topic the laptop program uses, in one place.
-
-Passwords are not here. They are in laptop_config.py, which is never uploaded.
-"""
-
 from pathlib import Path
 
 # Without the private file the program still runs, it just has no broker and no phone alerts

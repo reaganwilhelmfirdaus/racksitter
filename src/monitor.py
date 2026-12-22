@@ -1,5 +1,3 @@
-"""The watching loop: read the laptop, share it, save it, and send alerts."""
-
 import time
 from datetime import datetime
 

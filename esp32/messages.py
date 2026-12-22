@@ -1,8 +1,3 @@
-"""Check every message that arrives, before the board acts on it.
-
-Each function returns None when the message is not usable, so the board keeps its old value.
-"""
-
 import json
 
 from ac_rules import is_number, limits_make_sense

@@ -1,5 +1,3 @@
-"""Read the room: temperature, humidity and light."""
-
 import dht
 from machine import ADC, Pin
 

@@ -1,5 +1,3 @@
-"""Calculate the average, highest and lowest value of each day."""
-
 import math
 
 import reading_log
@@ -46,14 +44,13 @@ def print_statistics(log_folder):
     for path in paths:
         rows = reading_log.load_rows(path)
         print(f"\n{path.stem}   ({len(rows)} readings)")
-        print(f"  {'':<14}{'average':>9}{'highest':>9}{'lowest':>9}")
         for column, title in MEASUREMENTS.items():
             summary = summarize(collect_numbers(rows, column))
             if summary is None:
-                print(f"  {title:<14}  no data")
+                print(f"{title}: no data")
             else:
-                print(
-                    f"  {title:<14}{summary['average']:>9.1f}"
-                    f"{summary['highest']:>9.1f}{summary['lowest']:>9.1f}"
-                )
+                average = summary["average"]
+                highest = summary["highest"]
+                lowest = summary["lowest"]
+                print(f"{title}: average {average:.1f}, highest {highest:.1f}, lowest {lowest:.1f}")
     return len(paths)

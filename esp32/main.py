@@ -1,9 +1,3 @@
-"""RackSitter on the ESP32: read the room, decide about the air conditioner, act, report.
-
-The board makes the decision itself. If the WiFi, the broker or the laptop fails, the servers
-are still cooled.
-"""
-
 import sys
 import time
 

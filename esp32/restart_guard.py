@@ -1,9 +1,3 @@
-"""Restart the board if the main loop stands still.
-
-A network call can, in rare cases, wait forever. The air conditioner would then stay as it is
-forever too. A timer checks every few seconds that the main loop is still moving.
-"""
-
 import time
 
 import machine

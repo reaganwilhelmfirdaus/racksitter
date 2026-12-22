@@ -1,5 +1,3 @@
-"""The decision whether the server is too hot. No network and no hardware, so it is easy to test."""
-
 import laptop_settings
 
 

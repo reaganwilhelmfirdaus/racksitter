@@ -1,9 +1,3 @@
-"""The BOOT button.
-
-The button is noticed by an interrupt: the chip itself calls remember_press, even while the
-main loop is busy with the network. The main loop asks later whether there was a press.
-"""
-
 import time
 
 from machine import Pin

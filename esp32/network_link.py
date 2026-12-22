@@ -1,9 +1,3 @@
-"""WiFi and MQTT for the board.
-
-The air conditioner must keep working without a network. So nothing here waits for long, and no
-network error ever leaves this file: the board notes the problem and tries again later.
-"""
-
 import json
 
 import network

@@ -1,8 +1,3 @@
-"""Every pin, limit, time and topic the board uses, in one place.
-
-Passwords are not here. They are in wifi_config.py, which is never uploaded.
-"""
-
 # ---------- Pins ----------
 DHT11_PIN = 4
 LIGHT_PIN = 36             # analog pins 32-39 are the only ones that work while WiFi is on

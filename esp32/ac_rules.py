@@ -1,8 +1,3 @@
-"""The decisions about the air conditioner.
-
-Nothing here touches a pin or the network, so every rule can be tested on a laptop.
-"""
-
 import board_settings
 
 

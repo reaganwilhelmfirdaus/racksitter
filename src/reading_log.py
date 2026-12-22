@@ -1,8 +1,3 @@
-"""Save every reading to a csv file and find the files again.
-
-There is one file per day, in a folder per year and month: data/2026/12/2026-12-22.csv
-"""
-
 import csv
 
 COLUMNS = ["time", "server_temperature", "room_temperature", "humidity", "light", "ac_on", "mode"]
@@ -21,22 +16,22 @@ def make_row(moment, server_temperature, room):
     }
 
 
-def save_row(log_folder, moment, row):
-    """Add one row to the file of that day. Return True if it was saved."""
-    folder = log_folder / moment.strftime("%Y") / moment.strftime("%m")
-    path = folder / moment.strftime("%Y-%m-%d.csv")
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        is_new_file = not path.exists()
-        with open(path, "a", newline="", encoding="utf-8") as file:
-            writer = csv.DictWriter(file, fieldnames=COLUMNS)
-            if is_new_file:
-                writer.writeheader()
-            writer.writerow(row)
-        return True
-    except OSError as error:           # for example: disk full, or the file is open in Excel
-        print(f"Could not save the reading: {error}")
-        return False
+def save_row(log_folder, moment, row):  # needs the data folder, the reading's time, and the reading
+    """Add one row to the file of that day. Return True if it was saved."""  # describes this function
+    folder = log_folder / moment.strftime("%Y") / moment.strftime("%m")  # year and month folder
+    path = folder / moment.strftime("%Y-%m-%d.csv")  # one csv file for each day
+    try:  # saving can fail, and that must not stop the program
+        folder.mkdir(parents=True, exist_ok=True)  # create the folders, fine if already there
+        is_new_file = not path.exists()  # check before open(), because open() creates the file
+        with open(path, "a", newline="", encoding="utf-8") as file:  # "a" adds to the end
+            writer = csv.DictWriter(file, fieldnames=COLUMNS)  # turns a dict into one csv line
+            if is_new_file:  # only a new file still needs column names
+                writer.writeheader()  # write the column names as the first line
+            writer.writerow(row)  # write this reading under those columns
+        return True  # tell the caller it was saved
+    except OSError as error:  # for example: disk full, or the file is open in Excel
+        print(f"Could not save the reading: {error}")  # show what went wrong
+        return False  # tell the caller it was not saved
 
 
 def find_csv_files(path):

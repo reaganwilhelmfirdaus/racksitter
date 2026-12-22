@@ -1,5 +1,3 @@
-"""The two RGB LEDs: one shows the server's heat, the other shows the air conditioner."""
-
 from machine import PWM, Pin
 
 import board_settings

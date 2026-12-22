@@ -1,5 +1,3 @@
-"""Read the laptop's own temperature. In this project the laptop plays the server."""
-
 import subprocess
 
 # Windows measures several places. The one ending in TZ0 follows the processor's workload.

@@ -1,8 +1,3 @@
-"""Automatic tests for the rules of RackSitter. No board and no network needed.
-
-Run with: uv run test_racksitter.py
-"""
-
 import sys
 import tempfile
 from datetime import datetime

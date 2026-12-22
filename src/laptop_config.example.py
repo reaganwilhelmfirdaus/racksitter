@@ -1,8 +1,4 @@
-"""Template for the laptop's private settings.
-
-Copy this file, name the copy laptop_config.py, and fill in your own values.
-Git ignores laptop_config.py, so the real values are never uploaded.
-"""
+# Copy this file to laptop_config.py and fill in your own values. Git ignores that file.
 
 MQTT_BROKER = "your-broker-address"
 MQTT_PORT = 1883
