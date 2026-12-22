@@ -19,7 +19,7 @@ def test_lights():
         time.sleep(0.1)
     lights.show_server_heat(None)
 
-    print("2. AC LED: blue for 2 seconds, then pink for 2 seconds")
+    print("2. AC LED: blue for 2 seconds, pink for 2 seconds, then dim red")
     lights.show_ac("auto", True)
     time.sleep(2)
     lights.show_ac("people", False)

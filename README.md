@@ -18,7 +18,7 @@ nobody is there, because today a person has to be in the office just to turn it 
 | DHT11 | Room temperature and humidity | VCC → 3V3, DATA → GPIO4, GND → GND |
 | Photoresistor and 220 Ω resistor | Are the office lights on? | 3V3 → photoresistor → GPIO36 (VP) → 220 Ω → GND |
 | RGB LED "heat", common cathode | Server temperature, green to red | Red → 220 Ω → GPIO23, green → 220 Ω → GPIO22, longest leg → GND, blue unused |
-| RGB LED "AC", common cathode | Blue: cooling. Pink: people control the AC | Red → GPIO19, blue → GPIO21, longest leg → 220 Ω → GND, green unused |
+| RGB LED "AC", common cathode | Blue: cooling. Dim red: AC off. Pink: people control the AC | Red → GPIO19, blue → GPIO21, longest leg → 220 Ω → GND, green unused |
 | Passive buzzer module | On, off, hot and warning sounds | VCC → 3V3, I/O → GPIO25, GND → GND |
 | BOOT button | Changes the mode, or mutes the hot sound | GPIO0, already on the board |
 | Laptop | Plays the server | Its own temperature sensor |

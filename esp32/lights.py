@@ -9,6 +9,8 @@ OFF = 0
 # Red and blue of the AC LED share one resistor. While red is on, it takes the current and blue
 # stays dark. So red is on for only part of the time, and blue shines in the gaps: that is pink.
 PINK_RED = 32768       # on for half of the time
+# AC off is a weak red, like the standby light of a TV. A dark LED would look like a dead board.
+STANDBY_RED = 6554     # on for a tenth of the time
 
 
 def make_led(pin_number):
@@ -45,7 +47,7 @@ def show_server_heat(temperature):
 
 
 def show_ac(mode, ac_is_on):
-    """Pink = people control the AC. Blue = RackSitter is cooling. Off = AC off."""
+    """Pink = people control the AC. Blue = RackSitter is cooling. Dim red = AC off."""
     if mode == "people":
         ac_red.duty_u16(PINK_RED)
         ac_blue.duty_u16(FULL)
@@ -53,5 +55,5 @@ def show_ac(mode, ac_is_on):
         ac_red.duty_u16(OFF)
         ac_blue.duty_u16(FULL)
     else:
-        ac_red.duty_u16(OFF)
+        ac_red.duty_u16(STANDBY_RED)
         ac_blue.duty_u16(OFF)
