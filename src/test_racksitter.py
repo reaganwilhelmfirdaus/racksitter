@@ -4,6 +4,8 @@ Run with: uv run test_racksitter.py
 """
 
 import sys
+import tempfile
+from datetime import datetime
 from pathlib import Path
 
 # The board's rules are plain Python, so the laptop can test them too
@@ -12,7 +14,14 @@ sys.path.append(str(BOARD_FOLDER))
 
 import ac_rules
 import board_settings
+import daily_statistics
+import heat_alarm
+import laptop_settings
+import laptop_temperature
 import messages
+import monitor
+import mqtt_link
+import reading_log
 
 # Seconds since the last switch: the compressor has just rested long enough, or not quite
 RESTED = board_settings.AC_REST_SECONDS
@@ -80,6 +89,64 @@ def test_messages_to_the_board():
         assert messages.read_server_message(bad) is None, bad
         assert messages.read_limits_message(bad) is None, bad
         assert messages.read_mode_message(bad) is None, bad
+
+
+def test_heat_alarm():
+    """Three hot readings in a row start the alarm. It ends 5 degrees below the limit."""
+    assert heat_alarm.is_too_hot([], 75, False) is False
+    assert heat_alarm.is_too_hot([90, 90], 75, False) is False
+    assert heat_alarm.is_too_hot([90, 74, 90], 75, False) is False
+    assert heat_alarm.is_too_hot([60, 75, 76, 80], 75, False) is True
+    assert heat_alarm.is_too_hot([80, 80, 71], 75, True) is True
+    assert heat_alarm.is_too_hot([80, 80, 70], 75, True) is False
+
+
+def test_temperature_conversion():
+    """Windows reports tenths of a kelvin. 335.2 kelvin are about 62 degrees Celsius."""
+    assert abs(laptop_temperature.kelvin_tenths_to_celsius(3352) - 62.05) < 0.1
+
+
+def test_log_and_statistics():
+    """Rows can be saved, found in nested folders and summarized, even with damaged cells."""
+    with tempfile.TemporaryDirectory() as folder_name:
+        folder = Path(folder_name)
+        for month, temperature in [(11, 60.0), (12, 70.0), (12, 80.0)]:
+            moment = datetime(2026, month, 5, 9, 30)
+            row = reading_log.make_row(moment, temperature, {"temperature": 25, "humidity": None})
+            assert reading_log.save_row(folder, moment, row)
+        (folder / "notes.txt").write_text("not a log file")
+
+        paths = reading_log.find_csv_files(folder)
+        assert [path.name for path in paths] == ["2026-11-05.csv", "2026-12-05.csv"]
+        assert reading_log.find_csv_files(folder / "missing") == []
+
+        rows = reading_log.load_rows(paths[1])
+        assert len(rows) == 2
+        rows += [{"server_temperature": "broken"}, {"server_temperature": "nan"}, {}]
+        numbers = daily_statistics.collect_numbers(rows, "server_temperature")
+        summary = daily_statistics.summarize(numbers)
+        assert summary == {"average": 75.0, "highest": 80.0, "lowest": 70.0, "count": 2}
+        assert daily_statistics.summarize(daily_statistics.collect_numbers(rows, "humidity")) is None
+
+
+def test_report_from_the_board():
+    """The laptop accepts a complete report and ignores damaged ones."""
+    good = '{"temperature": null, "humidity": 50, "light": 14, "ac_on": true, "mode": "auto"}'
+    assert mqtt_link.read_room_message(good)["ac_on"] is True
+    for bad in ["", "hello", "[]", "{}", good.replace("50", '"wet"'), good.replace("auto", "party")]:
+        assert mqtt_link.read_room_message(bad) is None, bad
+
+
+def test_problems():
+    """Each problem is found, and a healthy system has none."""
+    healthy_room = {"temperature": 25, "ac_on": False, "mode": "auto"}
+    broken_room = {"temperature": None, "ac_on": True, "mode": "auto"}
+    assert monitor.find_problems(60.0, False, healthy_room, 3) == {}
+    assert monitor.find_problems(None, False, {}, None) == {}
+    assert list(monitor.find_problems(80.0, True, healthy_room, 3)) == ["server hot"]
+    assert list(monitor.find_problems(60.0, False, broken_room, 3)) == ["sensor broken"]
+    too_long = laptop_settings.BOARD_SILENT_SECONDS + 1
+    assert list(monitor.find_problems(60.0, False, {}, too_long)) == ["board silent"]
 
 
 def run_all_tests():
