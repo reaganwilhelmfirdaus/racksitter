@@ -1,26 +1,30 @@
 # MQTT topic plan
 
-Broker: the class broker, port 1883, with a login. All messages with several values are JSON.
+ESP32 → (WiFi) → hotspot → (TCP 1883) → MQTT broker → (TCP 1883) → Node-RED → (HTTP 1880) → browser
 
-The class broker silently drops a message unless its topic starts with the sender's own client ID. That is why
-the board (`D1477818`), the laptop (`D1477818-laptop`) and the dashboard (`D1477818-dashboard`) each have their own ID.
+*Network path.*
 
-| Topic | From → to | Example | QoS | Retain | Why |
+A **topic** is the address of a message. Every full topic is written like this: `<sender's ID>/aita/esp32/racksitter/<topic>`
+
+The class broker deletes a message if its topic does not start with the ID of the device that sent it. Each device has
+its own ID: `D1477818` (board), `D1477818-laptop` and `D1477818-dashboard`.
+
+| Topic | Direction | Example message | QoS | Retain | Reason |
 |---|---|---|---|---|---|
-| `D1477818/aita/esp32/racksitter/room` | Board → laptop, dashboard | see below | 0 | No | A new report comes every 5 seconds, so one lost report does not matter |
-| `D1477818/aita/esp32/racksitter/status` | Board → laptop, dashboard | `online` / `offline` | 1 | Yes | It is sent rarely, so it must arrive. A dashboard opened later must still see it |
-| `D1477818-laptop/aita/esp32/racksitter/server` | Laptop → board, dashboard | `{"temperature": 62.1, "too_hot": false}` | 0 | No | Same as the room report |
-| `D1477818-laptop/aita/esp32/racksitter/status` | Laptop → dashboard | `online` / `offline` | 1 | Yes | Shows whether the server still reports |
-| `D1477818-dashboard/aita/esp32/racksitter/limits` | Dashboard → board | `{"on": 27, "off": 24}` | 1 | Yes | A restarted board must get the chosen limits back |
-| `D1477818-dashboard/aita/esp32/racksitter/mode` | Dashboard → board | `people` / `auto` | 1 | **No** | A stored old command would undo a newer button press after a restart |
+| `D1477818/aita/esp32/racksitter/room` | board → laptop, dashboard | `{"temperature": 26, "ac_on": false, …}` | 0 | No | A new one comes every 5 seconds, so losing one does not matter |
+| `D1477818/aita/esp32/racksitter/status` | board → laptop, dashboard | online / offline | 1 | Yes | It is sent rarely, so it must arrive |
+| `D1477818-laptop/aita/esp32/racksitter/server` | laptop → board, dashboard | `{"temperature": 62.1, "too_hot": false}` | 0 | No | A new one comes every 5 seconds, so losing one does not matter |
+| `D1477818-laptop/aita/esp32/racksitter/status` | laptop → dashboard | online / offline | 1 | Yes | It is sent rarely, so it must arrive |
+| `D1477818-dashboard/aita/esp32/racksitter/limits` | dashboard → board | `{"on": 27, "off": 24}` | 1 | Yes | A restarted board must get the chosen limits back |
+| `D1477818-dashboard/aita/esp32/racksitter/mode` | dashboard → board | people / auto | 1 | No | A stored old command could undo a newer button press |
 
-A room report. `temperature` and `humidity` are `null` when the sensor is broken:
+- **QoS 0** means that a message is sent once and not checked.
+- **QoS 1** means that a message is sent again until the receiver confirms it.
+- **Retain** means that the broker stores the last message and gives it to devices that connect later.
+- **Last will** means that the broker announces "offline" when a device disappears, after about 30 seconds.
+
+A full **room** message. `temperature` and `humidity` are `null` when the sensor is broken:
 
 ```json
 {"temperature": 26, "humidity": 58, "light": 14, "ac_on": false, "mode": "auto", "on_limit": 27, "off_limit": 24}
 ```
-
-**QoS 0** sends a message once without checking. **QoS 1** repeats it until the receiver confirms it.
-
-**Last will:** the board and the laptop each leave the message `offline` with the broker when they connect. If a device
-disappears without saying goodbye, the broker publishes it for them after about 30 seconds.

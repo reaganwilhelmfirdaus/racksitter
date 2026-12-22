@@ -1,44 +1,114 @@
 # RackSitter
 
-RackSitter watches the room around a small company's servers and runs the air conditioner, so nobody has to
-come to the office just to switch it on.
+It watches the room around a small-medium enterprise's servers and runs the air conditioner (AC), so nobody has to
+come in just to switch it on.
+
+**In this version, the AC is simulated with an RGB LED**. My laptop plays the server,
+and the waiting times are short for the demo. The board, the sensors and the alerts are real.
 
 ## 1. The situation it solves
 
-As a small company that keeps servers in an ordinary office, I want the air conditioner to run itself when
-nobody is there, because today a person has to be in the office just to turn it on.
+> As a **small-medium enterprise that keeps servers in an ordinary office**, I want **the air conditioner to run itself when
+> nobody is there**, because **today a person has to be in the office just to turn it on**.
+
+1. **The company:** I was working part time at a small-medium enterprise with its own servers. The servers stood beside our
+   desks and were cooled by an ordinary office AC.
+2. **The move:** The company rented a new office, but the servers stayed in the old one.
+3. **My job:** I had to work in the old office every Thursday and Saturday. My boss told me why:
+
+> "I need you to turn on the AC because we have servers there!"
+
+**Why this is a problem**
+
+- **It costs working days.** Someone must sit in the old office, even when the work can be done elsewhere.
+- **It depends on one person.** If that person is late, ill or on holiday, nobody switches on the AC.
+- **It is not measured.** People switch the AC by feeling, so nobody knows how warm the room really is.
 
 ## 2. Bill of materials and wiring
 
-| Part | Its job | Connections |
-|---|---|---|
-| ESP32 board (3.3 V, 4 MB flash) | Decides about the air conditioner | USB for power |
-| DHT11 | Room temperature and humidity | VCC → 3V3, DATA → GPIO4, GND → GND |
-| Photoresistor and 220 Ω resistor | Are the office lights on? | 3V3 → photoresistor → GPIO36 (VP) → 220 Ω → GND |
-| RGB LED "heat", common cathode | Server temperature, green to red | Red → 220 Ω → GPIO23, green → 220 Ω → GPIO22, longest leg → GND, blue unused |
-| RGB LED "AC", common cathode | Blue: cooling. Dim red: AC off. Pink: people control the AC | Red → GPIO19, blue → GPIO21, longest leg → 220 Ω → GND, green unused |
-| Passive buzzer module | On, off, hot and warning sounds | VCC → 3V3, I/O → GPIO25, GND → GND |
-| BOOT button | Changes the mode, or mutes the hot sound | GPIO0, already on the board |
-| Laptop | Plays the server | Its own temperature sensor |
+| Component | Component pin | ESP32 pin | Voltage | Note |
+|---|---|---|---|---|
+| **DHT11** (temperature, humidity) | VCC | 3V3 | 3.3 V | power |
+| | DATA | **GPIO4** | 3.3 V | sends whole degrees only |
+| | GND | GND | 0 V | |
+| **Photoresistor** (light sensor) | leg 1 | 3V3 | 3.3 V | power |
+| | leg 2 | **GPIO36 (VP)** | 0–3.3 V | the voltage changes with the light |
+| | leg 2 through 220 Ω | GND | 0 V | needed to measure the light |
+| **RGB LED: heat light** | red through 220 Ω | **GPIO23** | 3.3 V | the blue leg is not used |
+| | green through 220 Ω | **GPIO22** | 3.3 V | |
+| | longest leg | GND | 0 V | |
+| **RGB LED: AC light (simulates the AC)** | red | **GPIO19** | 3.3 V | the green leg is not used |
+| | blue | **GPIO21** | 3.3 V | |
+| | longest leg through a resistor | GND | 0 V | red and blue share this resistor |
+| **Passive buzzer** | VCC | 3V3 | 3.3 V | power |
+| | I/O | **GPIO25** | 3.3 V | plays the sounds |
+| | GND | GND | 0 V | |
+| **BOOT button** | on the board | **GPIO0** | 3.3 V | must not be held during power-on |
 
-The air conditioner is simulated by an LED, and the server is a laptop.
+*Table 1 Wiring table.*
+
+| Part | Quantity |
+|---|---|
+| ESP32 board HW-394 | 1 |
+| DHT11 | 1 |
+| Photoresistor | 1 |
+| RGB LED | 2 |
+| Passive buzzer MH-FMD | 1 |
+| Resistor | 4 |
+| Breadboard | 2 |
+| Jumper wires | 1 set |
+| USB-C cable (5 V) | 1 |
+| Laptop | 1 |
+
+*Table 2 Bill of materials.*
+
+The USB cable brings 5 V to the board only. No sensor uses 5 V, so no pin can receive too much voltage.
+
+**The AC is simulated in this version.** No real AC is connected. An RGB LED, called the **AC light**, shows what the AC
+would do: blue means that the AC is on, and dim red means that the AC is off.
 
 ## 3. System architecture and hardware exploded view
 
 ![System and network architecture](docs/architecture.png)
 
-*Fig. 1 System and network architecture.*
+*Fig. 1 System and network architecture. The two grey boxes make the decisions.*
 
-- The board measures the room and decides about the air conditioner. It keeps cooling when the WiFi, the broker or
-  the laptop fails.
-- The laptop measures its own chip, decides whether it is too hot, saves every reading and sends phone alerts.
-- Node-RED shows everything and sends the mode and the temperature limits back to the board.
+- **MQTT broker:** a server that receives messages and passes them on to every device that asked for them. I use the class broker.
+- **Node-RED:** a program on the laptop that builds the dashboard.
+- **ntfy:** a free service that sends notifications to a phone.
 
-![Hardware exploded view](docs/exploded_view.png)
+The board and the laptop use the same WiFi, my iPhone hotspot. If the WiFi fails, the board still controls the AC by itself.
 
-*Fig. 2 Exploded view of the sensing node.*
+![Exploded view of all parts](docs/exploded_view.png)
+
+*Fig. 2 Exploded view: every part with its quantity, pins and voltage.*
+
+*Note: The board's 3V3 pin is connected to the breadboard's + line, and its GND pin to the − line. Every part that needs 3V3
+or GND is connected to these two lines, not directly to the board.*
+
+### Two modes
+
+| | Automatic mode: nobody is in the office | People mode: people are in the office |
+|---|---|---|
+| **Who controls the AC** | RackSitter | People, with the normal remote control |
+| **AC light** | Blue: AC is on. Dim red: AC is off | Pink |
+| **Server too hot** | Alarm sound and phone alert | Alarm sound and phone alert |
+| **Room sensor broken** | AC turns on, and a phone alert is sent | Phone alert only |
+| **How this mode starts** | After power-on, or after 5 dark seconds* | With the BOOT button or the dashboard |
+
+**The AC rule in automatic mode**
+
+| Room is 27 °C or warmer | Room is between 24 and 27 °C | Room is 24 °C or cooler |
+|---|---|---|
+| AC turns on | AC stays as it is | AC turns off |
+
+There are two limits because with only one, the AC would switch on and off again and again around that temperature.
+
+*\* Short time for the demo. A real office should wait about 10 minutes.*
 
 ## 4. MQTT topic plan
+
+A **topic** is the address of a message. Every full topic is written like this: `<sender's ID>/aita/esp32/racksitter/<topic>`
 
 See [docs/topics.md](docs/topics.md) for every topic, its QoS and retain setting, and the reasons.
 
@@ -68,9 +138,9 @@ Run the automatic tests, which need no board and no network, with `uv run test_r
 2. Copy `esp32/wifi_config.example.py` to `esp32/wifi_config.py` and fill in your own values.
 3. Save every `.py` file of `esp32/` on the board, except `wifi_config.example.py`.
 4. Run `hardware_test.py` once to check the wiring.
-5. Restart the board. `main.py` starts by itself. Waiting times are shortened for the demo: the air
-   conditioner rests 5 seconds between switches, and 5 dark seconds bring back automatic mode. With a real air
-   conditioner they should be about 3 and 10 minutes.
+5. Restart the board. `main.py` starts by itself. The waiting times are short for the demo: the AC rests
+   5 seconds between two switches, and 5 dark seconds bring back automatic mode. A real AC needs a rest of about
+   3 minutes, and a real office should wait about 10 minutes.
 
 ### Dashboard
 
@@ -83,58 +153,67 @@ Run each program only once at a time. Two programs with the same client ID disco
 
 ### Which file does what
 
-| Board (`esp32/`) | Job |
-|---|---|
-| `main.py` | The loop: read, decide, act, report |
-| `ac_rules.py` | The decisions about the air conditioner |
-| `messages.py` | Checks every received message |
-| `room_sensors.py`, `lights.py`, `sounds.py`, `button.py` | One file per kind of hardware |
-| `network_link.py` | WiFi and MQTT, with reconnecting |
-| `restart_guard.py` | Restarts the board if the program stands still |
-| `board_settings.py` | All pins, limits, times and topics |
+| Board: `esp32/` | Job | Main functions |
+|---|---|---|
+| `main.py` | runs the main loop | `run()`, `control_ac()` |
+| `ac_rules.py` * | decides about the AC | `decide_ac()`, `everybody_left()` |
+| `messages.py` * | checks incoming messages | `read_limits_message()` |
+| `room_sensors.py` | reads temperature, humidity and light | `read_light_percent()` |
+| `lights.py` | controls the two LEDs | `heat_colour()`, `show_ac()` |
+| `sounds.py` | plays the buzzer sounds | `play()` |
+| `button.py` | notices the BOOT button | `was_pressed()` |
+| `network_link.py` | connects to WiFi and the broker | `keep_connected()`, `publish()` |
+| `restart_guard.py` | restarts a frozen board | `still_running()` |
 
-| Laptop (`src/`) | Job |
-|---|---|
-| `main.py` | The menu |
-| `monitor.py` | The watching loop |
-| `laptop_temperature.py` | Reads the laptop's temperature |
-| `heat_alarm.py` | Decides whether the server is too hot |
-| `mqtt_link.py`, `phone_alert.py` | Broker connection and phone alerts |
-| `reading_log.py`, `daily_statistics.py` | Saves readings as csv and calculates daily values |
-| `laptop_settings.py` | All limits, times and topics |
+| Laptop: `src/` | Job | Main functions |
+|---|---|---|
+| `main.py` | shows the menu and checks the input | `ask_number()` |
+| `monitor.py` | runs the watching loop | `watch()`, `find_problems()` |
+| `heat_alarm.py` * | decides if the server is too hot | `is_too_hot()` |
+| `laptop_temperature.py` | reads the chip temperature | `read_laptop_temperature()` |
+| `mqtt_link.py` | connects to the broker | `publish_server()` |
+| `phone_alert.py` | sends phone alerts | `send_alert()` |
+| `reading_log.py` | saves and finds the csv files | `save_row()`, `find_csv_files()` |
+| `daily_statistics.py` | calculates average, highest and lowest | `summarize()` |
+| `test_racksitter.py` | runs 11 automatic tests | `run_all_tests()` |
+
+\* These files only make decisions and use no hardware or network. That is why I can test them on the laptop without the board.
+
+`board_settings.py` and `laptop_settings.py` hold all pins, limits, times and topics. `hardware_test.py` tests each part alone.
 
 ## 6. Known issues and future work
 
-Known issues:
+**Known issues**
 
-- The air conditioner is an LED and the server is a laptop.
-- The laptop is both the server and the sender of phone alerts. If it dies completely, only the buzzer warns.
-- Losing the WiFi was tested with a simulated board, not on the real one.
-- The waiting times are shortened for the demo.
-- The DHT11 only measures whole degrees.
-- Under heavy work a laptop chip can pass 75 °C for a short time and start the alarm. The menu asks for the limit,
-  so it can be set higher.
+- No real AC is connected. An RGB LED simulates it, and my laptop plays the server.
+- The waiting times are short for the demo.
+- The laptop also sends the phone alerts. If the laptop itself dies, only the buzzer gives a warning.
+- The lost WiFi and broker connection was tested with a simulated board, not the real one.
+- The DHT11 sends whole degrees only.
+- Under heavy work a laptop chip can pass 75 °C and start the alarm. The menu asks for the limit, so it can be set higher.
 
-Future work:
+**Future work**
 
-- An infrared transmitter that copies the air conditioner's remote control
-- Real waiting times: about 3 minutes of rest and about 10 dark minutes
-- Checking that the room really gets cooler after switching on
-- Real servers, several rooms, and a second air conditioner as backup
-- A separate alert sender that survives a dead server
+- **AI prediction:** AI learns from the saved readings, the server workload and the weather, and starts cooling before the
+  room gets hot.
+- **Real AC:** An infrared transmitter copies the remote control, with a real rest time of 3 minutes. The board checks that
+  the room really gets cooler.
+- **Real servers:** RackSitter watches real servers in several rooms.
+- **Better alerts:** An own phone app and a separate alert sender still work when the server is dead.
+- **More sensors:** New sensors notice people, airflow, water leaks, smoke and power failures.
 
 ## 7. References and AI usage statement
 
-- Course decks 09 (ESP32) and 10 (MQTT, Node-RED), Prof. 周永振
-- [TechTarget: data center temperature and humidity guidelines](https://www.techtarget.com/searchdatacenter/tip/Data-center-temperature-and-humidity-guidelines)
-- [Trane: compressor minimum runtime](https://support.trane.com/hc/en-us/articles/12151502231437-Symbio-Compressor-Minimum-Runtime)
-- [Sensibo: air conditioner compatibility](https://support.sensibo.com/getting-started/ac-compatibility)
-- [Monnit: server room monitoring](https://www.monnit.com/solutions/data-center-temperature-monitoring)
-- [ntfy: publishing alerts](https://docs.ntfy.sh/publish)
-- [MicroPython documentation](https://docs.micropython.org/en/latest/esp32/quickref.html)
-- [Eclipse Paho MQTT for Python](https://pypi.org/project/paho-mqtt/)
+**References**
 
-**AI usage:** I used Claude Code (Anthropic). It wrote most of the code, the Node-RED flow and the tests, drew the
-diagrams, drafted the slides and helped with research. I chose the situation, the scope, the two modes and what happens
-when something fails. I wrote and changed parts of the code, for example the demo times and the heat light's limits.
-I wired the board and checked the lights, sounds, button, darkness rule and dashboard limits on the real hardware.
+- Course slides 09 (ESP32) and 10 (MQTT, Node-RED), Prof. 周永振
+- [TechTarget: ASHRAE temperature range for servers](https://www.techtarget.com/searchdatacenter/tip/Data-center-temperature-and-humidity-guidelines)
+- [Trane: compressor rest time](https://support.trane.com/hc/en-us/articles/12151502231437-Symbio-Compressor-Minimum-Runtime)
+- Documentation of [MicroPython](https://docs.micropython.org/en/latest/esp32/quickref.html), [Paho MQTT](https://pypi.org/project/paho-mqtt/) and [ntfy](https://docs.ntfy.sh/publish)
+
+**AI usage statement**
+
+- **Tool:** Claude Code
+- **What AI did:** help me with the coding, the Node-RED flow, draft slides, diagrams, and help with research.
+- **What I did:** Coding. I decided the story and the rules, wired the board and tested it. I did the verification, checked the code one by one, found
+  some bugs and redundant code, and changed them. I also fixed small edge cases that the AI missed.
