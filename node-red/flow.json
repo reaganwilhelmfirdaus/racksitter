@@ -1,0 +1,953 @@
+[
+  {
+    "id": "rs0cb41ed2083a9b",
+    "type": "tab",
+    "label": "RackSitter",
+    "disabled": false,
+    "info": "Dashboard for RackSitter. After importing, open the broker setting \"RackSitter broker\" and type the user name and password.",
+    "env": []
+  },
+  {
+    "id": "rsa4aa6a8269bbe6",
+    "type": "mqtt-broker",
+    "name": "RackSitter broker",
+    "broker": "mqtt.clearsky.idv.tw",
+    "port": "1883",
+    "clientid": "D1477818-dashboard",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "20",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "rsf89f21c13d4fb8",
+    "type": "ui_tab",
+    "name": "RackSitter",
+    "icon": "dashboard",
+    "order": 2,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "rs88c3e77fcad378",
+    "type": "ui_group",
+    "name": "System",
+    "tab": "rsf89f21c13d4fb8",
+    "order": 1,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "rsaf28441ef746d9",
+    "type": "ui_group",
+    "name": "Air conditioner",
+    "tab": "rsf89f21c13d4fb8",
+    "order": 2,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "rs3a37582f58468c",
+    "type": "ui_group",
+    "name": "Room",
+    "tab": "rsf89f21c13d4fb8",
+    "order": 3,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "rs9b9a7bd58ea968",
+    "type": "ui_group",
+    "name": "Server (the laptop)",
+    "tab": "rsf89f21c13d4fb8",
+    "order": 4,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "rs529102a973b8b9",
+    "type": "comment",
+    "z": "rs0cb41ed2083a9b",
+    "name": "1. The board reports the room",
+    "info": "",
+    "x": 190,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "rs88f20048a69a4b",
+    "type": "mqtt in",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Room report",
+    "topic": "D1477818/aita/esp32/racksitter/room",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "rsa4aa6a8269bbe6",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 160,
+    "wires": [
+      [
+        "rsbcd76d80ac12df"
+      ]
+    ]
+  },
+  {
+    "id": "rsbcd76d80ac12df",
+    "type": "function",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Split the room report",
+    "func": "// One report holds everything. Each output of this node goes to one part of the dashboard.\nconst room = msg.payload;\nif (room === null || typeof room !== \"object\") {\n    return null;                       // damaged message\n}\nconst GREEN = \"#0aac23\", YELLOW = \"#fbb315\", RED = \"#dc3c3d\", BLUE = \"#257de0\", GREY = \"#888888\";\nconst sensorWorks = typeof room.temperature === \"number\";\n\nconst temperature = sensorWorks ? { payload: room.temperature, topic: \"room\" } : null;\nconst humidity = sensorWorks ? { payload: room.humidity } : null;\n\nlet sensor = { payload: \"Working\", colour: GREEN };\nif (!sensorWorks) {\n    sensor = { payload: \"BROKEN, values old\", colour: RED };\n}\n\nlet humidityText = { payload: \"Good\", colour: GREEN };\nif (!sensorWorks) {\n    humidityText = { payload: \"Unknown\", colour: GREY };\n} else if (room.humidity > 60) {\n    humidityText = { payload: \"Too damp (above 60 %)\", colour: YELLOW };\n}\n\nconst light = { payload: room.light + \" %\" };\n\nlet ac = { payload: \"Off\", colour: GREY };\nif (room.mode === \"people\") {\n    ac = { payload: \"Controlled by people\", colour: \"#e87ba4\" };\n} else if (room.ac_on) {\n    ac = { payload: \"On, cooling\", colour: BLUE };\n}\n\nconst mode = { payload: room.mode };\nconst limits = { payload: \"On at \" + room.on_limit + \" °C, off at \" + room.off_limit + \" °C\" };\n\n// Move the sliders only when the board's limits really changed, so they don't jump while you drag\nlet onSlider = null, offSlider = null;\nif (context.get(\"onLimit\") !== room.on_limit || context.get(\"offLimit\") !== room.off_limit) {\n    context.set(\"onLimit\", room.on_limit);\n    context.set(\"offLimit\", room.off_limit);\n    flow.set(\"onLimit\", room.on_limit);\n    flow.set(\"offLimit\", room.off_limit);\n    onSlider = { payload: room.on_limit };\n    offSlider = { payload: room.off_limit };\n}\n\nreturn [temperature, humidity, sensor, humidityText, light, ac, mode, limits, onSlider, offSlider];",
+    "outputs": 10,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 390,
+    "y": 160,
+    "wires": [
+      [
+        "rs283616f5187090",
+        "rs910b31cd7a9a60"
+      ],
+      [
+        "rsa5abb23be632ef"
+      ],
+      [
+        "rscdd68229f5274e"
+      ],
+      [
+        "rs46b87cf31fd1fe"
+      ],
+      [
+        "rs0465043aec6be0"
+      ],
+      [
+        "rs55acc63aecf2b6"
+      ],
+      [
+        "rse2ac22107dcb2a"
+      ],
+      [
+        "rsee5daf1d77472c"
+      ],
+      [
+        "rs8fb0ec568269b3"
+      ],
+      [
+        "rsf8d8bd9baf9a91"
+      ]
+    ]
+  },
+  {
+    "id": "rs283616f5187090",
+    "type": "ui_gauge",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Room temperature",
+    "group": "rs3a37582f58468c",
+    "order": 1,
+    "width": 3,
+    "height": 3,
+    "gtype": "gage",
+    "title": "Room temperature",
+    "label": "°C",
+    "format": "{{value}}",
+    "min": 10,
+    "max": 40,
+    "colors": [
+      "#0aac23",
+      "#fbb315",
+      "#dc3c3d"
+    ],
+    "seg1": 27,
+    "seg2": 32,
+    "diff": false,
+    "className": "",
+    "x": 670,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "rsa5abb23be632ef",
+    "type": "ui_gauge",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Humidity",
+    "group": "rs3a37582f58468c",
+    "order": 2,
+    "width": 3,
+    "height": 3,
+    "gtype": "gage",
+    "title": "Humidity",
+    "label": "%",
+    "format": "{{value}}",
+    "min": 0,
+    "max": 100,
+    "colors": [
+      "#0aac23",
+      "#fbb315",
+      "#dc3c3d"
+    ],
+    "seg1": 60,
+    "seg2": 80,
+    "diff": false,
+    "className": "",
+    "x": 640,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "rs910b31cd7a9a60",
+    "type": "ui_chart",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Room temperature, last hour (°C)",
+    "group": "rs3a37582f58468c",
+    "order": 3,
+    "width": 6,
+    "height": 4,
+    "label": "Room temperature, last hour (°C)",
+    "chartType": "line",
+    "legend": "false",
+    "xformat": "HH:mm:ss",
+    "interpolate": "linear",
+    "nodata": "Waiting for data",
+    "dot": false,
+    "ymin": "0",
+    "ymax": "40",
+    "removeOlder": "1",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "3600",
+    "cutout": 0,
+    "useOneColor": false,
+    "useUTC": false,
+    "colors": [
+      "#257de0",
+      "#1baf7a",
+      "#eda100",
+      "#008300",
+      "#4a3aa7",
+      "#e34948",
+      "#e87ba4",
+      "#eb6834",
+      "#888888"
+    ],
+    "outputs": 1,
+    "useDifferentColor": false,
+    "className": "",
+    "x": 710,
+    "y": 80,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "rscdd68229f5274e",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Room sensor",
+    "group": "rs3a37582f58468c",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "label": "Room sensor",
+    "format": "<font color=\"{{msg.colour}}\">&#9679;</font> {{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "rs46b87cf31fd1fe",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Humidity",
+    "group": "rs3a37582f58468c",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "label": "Humidity",
+    "format": "<font color=\"{{msg.colour}}\">&#9679;</font> {{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "rs0465043aec6be0",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Light in the room",
+    "group": "rs3a37582f58468c",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "label": "Light in the room",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 650,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "rs55acc63aecf2b6",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Air conditioner",
+    "group": "rsaf28441ef746d9",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "label": "Air conditioner",
+    "format": "<font color=\"{{msg.colour}}\">&#9679;</font> {{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "rsbfdf7ee0102229",
+    "type": "comment",
+    "z": "rs0cb41ed2083a9b",
+    "name": "2. People choose the mode. The switch shows what the board confirms",
+    "info": "",
+    "x": 190,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "rse2ac22107dcb2a",
+    "type": "ui_switch",
+    "z": "rs0cb41ed2083a9b",
+    "name": "People are here",
+    "label": "People are here",
+    "tooltip": "On: people control the AC. Off: RackSitter controls it.",
+    "group": "rsaf28441ef746d9",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "decouple": "true",
+    "topic": "topic",
+    "topicType": "msg",
+    "style": "",
+    "onvalue": "people",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "auto",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "animate": false,
+    "className": "",
+    "x": 650,
+    "y": 380,
+    "wires": [
+      [
+        "rs44da9d544d5b8b"
+      ]
+    ]
+  },
+  {
+    "id": "rs44da9d544d5b8b",
+    "type": "mqtt out",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Send the mode",
+    "topic": "D1477818-dashboard/aita/esp32/racksitter/mode",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "rsa4aa6a8269bbe6",
+    "x": 900,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "rsdb4c510bc1605b",
+    "type": "comment",
+    "z": "rs0cb41ed2083a9b",
+    "name": "3. People choose the temperature limits",
+    "info": "",
+    "x": 190,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "rsee5daf1d77472c",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Limits in use",
+    "group": "rsaf28441ef746d9",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "label": "Limits in use",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "rs8fb0ec568269b3",
+    "type": "ui_slider",
+    "z": "rs0cb41ed2083a9b",
+    "name": "AC on at",
+    "label": "AC on at",
+    "tooltip": "",
+    "group": "rsaf28441ef746d9",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "outs": "end",
+    "topic": "on",
+    "topicType": "str",
+    "min": "15",
+    "max": "32",
+    "step": 1,
+    "className": "",
+    "x": 640,
+    "y": 480,
+    "wires": [
+      [
+        "rsf3681620bc76cb"
+      ]
+    ]
+  },
+  {
+    "id": "rsf8d8bd9baf9a91",
+    "type": "ui_slider",
+    "z": "rs0cb41ed2083a9b",
+    "name": "AC off at",
+    "label": "AC off at",
+    "tooltip": "",
+    "group": "rsaf28441ef746d9",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "outs": "end",
+    "topic": "off",
+    "topicType": "str",
+    "min": "15",
+    "max": "32",
+    "step": 1,
+    "className": "",
+    "x": 640,
+    "y": 520,
+    "wires": [
+      [
+        "rsf3681620bc76cb"
+      ]
+    ]
+  },
+  {
+    "id": "rsbf0f1f42f72123",
+    "type": "ui_button",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Apply limits",
+    "group": "rsaf28441ef746d9",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "label": "Apply limits",
+    "tooltip": "",
+    "color": "",
+    "bgcolor": "",
+    "className": "",
+    "icon": "",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "apply",
+    "topicType": "str",
+    "x": 650,
+    "y": 560,
+    "wires": [
+      [
+        "rsf3681620bc76cb"
+      ]
+    ]
+  },
+  {
+    "id": "rsf3681620bc76cb",
+    "type": "function",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Check the limits",
+    "func": "// The sliders only store their value. The button sends both values together.\nif (msg.topic === \"on\") {\n    flow.set(\"onLimit\", msg.payload);\n    return null;\n}\nif (msg.topic === \"off\") {\n    flow.set(\"offLimit\", msg.payload);\n    return null;\n}\n\nconst onLimit = flow.get(\"onLimit\");\nconst offLimit = flow.get(\"offLimit\");\nif (onLimit === undefined || offLimit === undefined) {\n    return [null, { payload: \"Not sent: the board has not reported yet, or a slider was not set\" }];\n}\nif (onLimit - offLimit < 1) {\n    return [null, { payload: \"Not sent: the AC must turn off at least 1 °C below the on limit\" }];\n}\nreturn [\n    { payload: { on: onLimit, off: offLimit } },\n    { payload: \"Limits sent: on at \" + onLimit + \" °C, off at \" + offLimit + \" °C\" }\n];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 890,
+    "y": 520,
+    "wires": [
+      [
+        "rs2f4d31ea5cc07c"
+      ],
+      [
+        "rsd599391218f49f"
+      ]
+    ]
+  },
+  {
+    "id": "rs2f4d31ea5cc07c",
+    "type": "mqtt out",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Send the limits",
+    "topic": "D1477818-dashboard/aita/esp32/racksitter/limits",
+    "qos": "1",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "rsa4aa6a8269bbe6",
+    "x": 1110,
+    "y": 500,
+    "wires": []
+  },
+  {
+    "id": "rsd599391218f49f",
+    "type": "ui_toast",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Show a short message",
+    "position": "top right",
+    "displayTime": "4",
+    "highlight": "",
+    "sendall": true,
+    "outputs": 0,
+    "ok": "OK",
+    "cancel": "",
+    "raw": false,
+    "className": "",
+    "topic": "",
+    "x": 1130,
+    "y": 540,
+    "wires": []
+  },
+  {
+    "id": "rs3d619de5c71a7a",
+    "type": "comment",
+    "z": "rs0cb41ed2083a9b",
+    "name": "4. The laptop reports its own temperature",
+    "info": "",
+    "x": 190,
+    "y": 620,
+    "wires": []
+  },
+  {
+    "id": "rs96b85591afb249",
+    "type": "mqtt in",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Server report",
+    "topic": "D1477818-laptop/aita/esp32/racksitter/server",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "rsa4aa6a8269bbe6",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 680,
+    "wires": [
+      [
+        "rs0f1febd83f783c"
+      ]
+    ]
+  },
+  {
+    "id": "rs0f1febd83f783c",
+    "type": "function",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Split the server report",
+    "func": "const server = msg.payload;\nif (server === null || typeof server !== \"object\" || typeof server.temperature !== \"number\") {\n    return null;                       // damaged message\n}\nlet alarm = { payload: \"Good\", colour: \"#0aac23\" };\nif (server.too_hot) {\n    alarm = { payload: \"TOO HOT\", colour: \"#dc3c3d\" };\n}\nreturn [{ payload: server.temperature, topic: \"server\" }, alarm];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 390,
+    "y": 680,
+    "wires": [
+      [
+        "rs119eb56b7ba605",
+        "rs0ee06a7766d9a9"
+      ],
+      [
+        "rs7a686157e5848e"
+      ]
+    ]
+  },
+  {
+    "id": "rs119eb56b7ba605",
+    "type": "ui_gauge",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Chip temperature",
+    "group": "rs9b9a7bd58ea968",
+    "order": 1,
+    "width": 6,
+    "height": 3,
+    "gtype": "gage",
+    "title": "Chip temperature",
+    "label": "°C",
+    "format": "{{value}}",
+    "min": 30,
+    "max": 100,
+    "colors": [
+      "#0aac23",
+      "#fbb315",
+      "#dc3c3d"
+    ],
+    "seg1": 65,
+    "seg2": 75,
+    "diff": false,
+    "className": "",
+    "x": 670,
+    "y": 640,
+    "wires": []
+  },
+  {
+    "id": "rs0ee06a7766d9a9",
+    "type": "ui_chart",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Chip temperature, last hour (°C)",
+    "group": "rs9b9a7bd58ea968",
+    "order": 2,
+    "width": 6,
+    "height": 4,
+    "label": "Chip temperature, last hour (°C)",
+    "chartType": "line",
+    "legend": "false",
+    "xformat": "HH:mm:ss",
+    "interpolate": "linear",
+    "nodata": "Waiting for data",
+    "dot": false,
+    "ymin": "20",
+    "ymax": "100",
+    "removeOlder": "1",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "3600",
+    "cutout": 0,
+    "useOneColor": false,
+    "useUTC": false,
+    "colors": [
+      "#257de0",
+      "#1baf7a",
+      "#eda100",
+      "#008300",
+      "#4a3aa7",
+      "#e34948",
+      "#e87ba4",
+      "#eb6834",
+      "#888888"
+    ],
+    "outputs": 1,
+    "useDifferentColor": false,
+    "className": "",
+    "x": 710,
+    "y": 680,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "rs7a686157e5848e",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Server heat",
+    "group": "rs9b9a7bd58ea968",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "label": "Server heat",
+    "format": "<font color=\"{{msg.colour}}\">&#9679;</font> {{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "rs7abdc095920f6c",
+    "type": "comment",
+    "z": "rs0cb41ed2083a9b",
+    "name": "5. Who is online? The broker says \"offline\" for a device that disappears",
+    "info": "",
+    "x": 190,
+    "y": 780,
+    "wires": []
+  },
+  {
+    "id": "rs515644cda645ca",
+    "type": "mqtt in",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Board status",
+    "topic": "D1477818/aita/esp32/racksitter/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "rsa4aa6a8269bbe6",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 840,
+    "wires": [
+      [
+        "rsf4463e9eec62dc"
+      ]
+    ]
+  },
+  {
+    "id": "rsf4463e9eec62dc",
+    "type": "function",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Board online?",
+    "func": "if (msg.payload === \"online\") {\n    return [{ payload: \"Online\", colour: \"#0aac23\" }, null];               // the next room report fills in the AC state\n}\nreturn [\n    { payload: \"OFFLINE, values are old\", colour: \"#dc3c3d\" },\n    { payload: \"Unknown\", colour: \"#888888\" }\n];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 390,
+    "y": 840,
+    "wires": [
+      [
+        "rs541619094c0fde"
+      ],
+      [
+        "rs55acc63aecf2b6"
+      ]
+    ]
+  },
+  {
+    "id": "rs1647d79a70731c",
+    "type": "mqtt in",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Laptop status",
+    "topic": "D1477818-laptop/aita/esp32/racksitter/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "rsa4aa6a8269bbe6",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 900,
+    "wires": [
+      [
+        "rs1e37bc51ba11aa"
+      ]
+    ]
+  },
+  {
+    "id": "rs1e37bc51ba11aa",
+    "type": "function",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Laptop online?",
+    "func": "if (msg.payload === \"online\") {\n    return { payload: \"Online\", colour: \"#0aac23\" };\n}\nreturn { payload: \"OFFLINE, values are old\", colour: \"#dc3c3d\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 390,
+    "y": 900,
+    "wires": [
+      [
+        "rs1b579a7ab2536a"
+      ]
+    ]
+  },
+  {
+    "id": "rs541619094c0fde",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Board",
+    "group": "rs88c3e77fcad378",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "label": "Board",
+    "format": "<font color=\"{{msg.colour}}\">&#9679;</font> {{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 840,
+    "wires": []
+  },
+  {
+    "id": "rs1b579a7ab2536a",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Laptop",
+    "group": "rs88c3e77fcad378",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "label": "Laptop",
+    "format": "<font color=\"{{msg.colour}}\">&#9679;</font> {{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 900,
+    "wires": []
+  },
+  {
+    "id": "rsb6f7503ad4727e",
+    "type": "comment",
+    "z": "rs0cb41ed2083a9b",
+    "name": "6. Clock, so cuts in the video stay honest",
+    "info": "",
+    "x": 190,
+    "y": 960,
+    "wires": []
+  },
+  {
+    "id": "rs5455e21cf2eba5",
+    "type": "inject",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Every second",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 1020,
+    "wires": [
+      [
+        "rsb21bb9e6f89d8f"
+      ]
+    ]
+  },
+  {
+    "id": "rsb21bb9e6f89d8f",
+    "type": "function",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Write the time",
+    "func": "msg.payload = new Date().toLocaleString(\"sv-SE\", { timeZone: \"Asia/Taipei\" });\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 390,
+    "y": 1020,
+    "wires": [
+      [
+        "rs416d6ec65197fc"
+      ]
+    ]
+  },
+  {
+    "id": "rs416d6ec65197fc",
+    "type": "ui_text",
+    "z": "rs0cb41ed2083a9b",
+    "name": "Time",
+    "group": "rs88c3e77fcad378",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "label": "Time",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 1020,
+    "wires": []
+  }
+]
