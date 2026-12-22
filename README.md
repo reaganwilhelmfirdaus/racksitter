@@ -3,8 +3,6 @@
 RackSitter watches the room around a small company's servers and runs the air conditioner, so nobody has to
 come to the office just to switch it on.
 
-> In development. Sections marked "to be written" are filled in as each part is built and tested.
-
 ## 1. The situation it solves
 
 As a small company that keeps servers in an ordinary office, I want the air conditioner to run itself when
@@ -27,7 +25,18 @@ The air conditioner is simulated by an LED, and the server is a laptop.
 
 ## 3. System architecture and hardware exploded view
 
-To be written.
+![System and network architecture](docs/architecture.png)
+
+*Fig. 1 System and network architecture.*
+
+- The board measures the room and decides about the air conditioner. It keeps cooling when the WiFi, the broker or
+  the laptop fails.
+- The laptop measures its own chip, decides whether it is too hot, saves every reading and sends phone alerts.
+- Node-RED shows everything and sends the mode and the temperature limits back to the board.
+
+![Hardware exploded view](docs/exploded_view.png)
+
+*Fig. 2 Exploded view of the sensing node.*
 
 ## 4. MQTT topic plan
 
@@ -96,8 +105,36 @@ Run each program only once at a time. Two programs with the same client ID disco
 
 ## 6. Known issues and future work
 
-To be written.
+Known issues:
+
+- The air conditioner is an LED and the server is a laptop.
+- The laptop is both the server and the sender of phone alerts. If it dies completely, only the buzzer warns.
+- Losing the WiFi was tested with a simulated board, not on the real one.
+- The waiting times are shortened for the demo.
+- The DHT11 only measures whole degrees.
+- Under heavy work a laptop chip can pass 75 °C for a short time and start the alarm. The menu asks for the limit,
+  so it can be set higher.
+
+Future work:
+
+- An infrared transmitter that copies the air conditioner's remote control
+- Real waiting times: about 3 minutes of rest and about 10 dark minutes
+- Checking that the room really gets cooler after switching on
+- Real servers, several rooms, and a second air conditioner as backup
+- A separate alert sender that survives a dead server
 
 ## 7. References and AI usage statement
 
-To be written.
+- Course decks 09 (ESP32) and 10 (MQTT, Node-RED), Prof. 周永振
+- [TechTarget: data center temperature and humidity guidelines](https://www.techtarget.com/searchdatacenter/tip/Data-center-temperature-and-humidity-guidelines)
+- [Trane: compressor minimum runtime](https://support.trane.com/hc/en-us/articles/12151502231437-Symbio-Compressor-Minimum-Runtime)
+- [Sensibo: air conditioner compatibility](https://support.sensibo.com/getting-started/ac-compatibility)
+- [Monnit: server room monitoring](https://www.monnit.com/solutions/data-center-temperature-monitoring)
+- [ntfy: publishing alerts](https://docs.ntfy.sh/publish)
+- [MicroPython documentation](https://docs.micropython.org/en/latest/esp32/quickref.html)
+- [Eclipse Paho MQTT for Python](https://pypi.org/project/paho-mqtt/)
+
+**AI usage:** I used Claude Code (Anthropic). It wrote most of the code, the Node-RED flow and the tests, drew the
+diagrams, drafted the slides and helped with research. I chose the situation, the scope, the two modes and what happens
+when something fails. I wrote and changed parts of the code, for example the demo times and the heat light's limits.
+I wired the board and checked the lights, sounds, button, darkness rule and dashboard limits on the real hardware.
