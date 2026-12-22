@@ -188,7 +188,6 @@ Run each program only once at a time. Two programs with the same client ID disco
 - No real AC is connected. An RGB LED simulates it, and my laptop plays the server.
 - The waiting times are short for the demo.
 - The laptop also sends the phone alerts. If the laptop itself dies, only the buzzer gives a warning.
-- The lost WiFi and broker connection was tested with a simulated board, not the real one.
 - The DHT11 sends whole degrees only.
 - Under heavy work a laptop chip can pass 75 °C and start the alarm. The menu asks for the limit, so it can be set higher.
 
